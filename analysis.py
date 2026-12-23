@@ -78,3 +78,24 @@ df["date_added"] = pd.to_datetime(df["date_added"].str.strip(), format="%B %d, %
 print("\nMissing values after cleaning:")
 print(df.isna().sum())
 print("Shape after cleaning:", df.shape)
+# ---------------------------------------------------------------------------
+# 3. Select rows and columns with loc and iloc
+# ---------------------------------------------------------------------------
+section("3. Selecting with loc and iloc")
+
+# loc selects by label: rows 0 to 4 (by index label) and named columns
+print("loc -> rows with labels 0-4, columns title/type/release_year:")
+print(df.loc[0:4, ["title", "type", "release_year"]])
+
+# iloc selects by position: rows at positions 10-14 and the first 3 columns
+print("\niloc -> rows at positions 10-14, first 3 columns:")
+print(df.iloc[10:15, 0:3])
+
+# ---------------------------------------------------------------------------
+# 4. Filter rows with a condition on two columns
+# ---------------------------------------------------------------------------
+section("4. Filter: movies released in 2020 or later")
+
+recent_movies = df[(df["type"] == "Movie") & (df["release_year"] >= 2020)]
+print("Number of movies released in 2020 or later:", len(recent_movies))
+print(recent_movies[["title", "type", "release_year", "country"]].head())
