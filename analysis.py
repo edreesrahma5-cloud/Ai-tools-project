@@ -99,3 +99,61 @@ section("4. Filter: movies released in 2020 or later")
 recent_movies = df[(df["type"] == "Movie") & (df["release_year"] >= 2020)]
 print("Number of movies released in 2020 or later:", len(recent_movies))
 print(recent_movies[["title", "type", "release_year", "country"]].head())
+# ---------------------------------------------------------------------------
+# 5. New columns calculated from existing columns
+# ---------------------------------------------------------------------------
+section("5. New columns")
+
+# duration looks like "90 min" or "2 Seasons". Split it into the number and
+# the unit so we can do maths on the number.
+parts = df["duration"].str.split(" ", n=1, expand=True)
+df["duration_value"] = parts[0].astype(int)
+df["duration_unit"] = parts[1]
+
+# Movies are measured in minutes, TV shows in seasons, so we keep them in
+# two separate numeric columns (the other one is left empty on purpose).
+df["duration_min"] = df["duration_value"].where(df["type"] == "Movie")
+df["seasons"] = df["duration_value"].where(df["type"] == "TV Show")
+
+# Year the title was added to Netflix, and how many years it took after its
+# release to arrive on Netflix.
+df["year_added"] = df["date_added"].dt.year
+df["years_to_netflix"] = df["year_added"] - df["release_year"]
+
+print(df[["title", "duration", "duration_min", "seasons",
+          "release_year", "year_added", "years_to_netflix"]].head())
+
+# ---------------------------------------------------------------------------
+# 6. Sort the data
+# ---------------------------------------------------------------------------
+section("6. Top 5 longest movies (sort_values)")
+
+longest = df[df["type"] == "Movie"].sort_values("duration_min", ascending=False)
+print(longest[["title", "duration_min", "release_year", "country"]].head(5))
+
+section("6b. Top 5 TV shows with the most seasons")
+most_seasons = df[df["type"] == "TV Show"].sort_values("seasons", ascending=False)
+print(most_seasons[["title", "seasons", "release_year"]].head(5))
+
+# ---------------------------------------------------------------------------
+# 7. Group the data
+# ---------------------------------------------------------------------------
+section("7. groupby")
+
+# Titles added per year, split by type
+added_per_year = df.groupby(["year_added", "type"]).size().unstack(fill_value=0)
+print("Titles added to Netflix per year:")
+print(added_per_year)
+
+# Movie length statistics by rating (count, mean, median, max)
+movies = df[df["type"] == "Movie"]
+by_rating = (movies.groupby("rating")["duration_min"]
+             .agg(["count", "mean", "median", "max"])
+             .round(1)
+             .sort_values("count", ascending=False))
+print("\nMovie length (minutes) by rating:")
+print(by_rating)
+
+# How long titles take to reach Netflix, by type
+print("\nYears from release to Netflix, by type:")
+print(df.groupby("type")["years_to_netflix"].agg(["count", "mean", "median"]).round(2))
