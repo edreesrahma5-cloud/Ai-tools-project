@@ -157,3 +157,66 @@ print(by_rating)
 # How long titles take to reach Netflix, by type
 print("\nYears from release to Netflix, by type:")
 print(df.groupby("type")["years_to_netflix"].agg(["count", "mean", "median"]).round(2))
+# ---------------------------------------------------------------------------
+# NumPy work: movie durations as a NumPy array
+# ---------------------------------------------------------------------------
+section("8. NumPy statistics on movie duration")
+
+movie_titles = movies["title"].to_numpy()
+minutes = movies["duration_min"].to_numpy()
+
+mean_min = minutes.mean()
+std_min = minutes.std()
+max_min = minutes.max()
+max_pos = minutes.argmax()   # position of the longest movie in the array
+
+print(f"Number of movies:   {minutes.size}")
+print(f"Mean duration:      {mean_min:.2f} minutes")
+print(f"Standard deviation: {std_min:.2f} minutes")
+print(f"Maximum duration:   {max_min:.0f} minutes")
+print(f"argmax position:    {max_pos} -> '{movie_titles[max_pos]}'")
+
+# Pandas std vs NumPy std:
+# Pandas .std() divides by (n - 1) by default (sample standard deviation,
+# ddof=1), while NumPy .std() divides by n (population standard deviation,
+# ddof=0). With about 6,000 movies the two numbers are almost the same; the
+# gap would only matter for a very small dataset.
+print(f"\nPandas std (ddof=1): {movies['duration_min'].std():.4f}")
+print(f"NumPy  std (ddof=0): {minutes.std():.4f}")
+print(f"NumPy  std (ddof=1): {minutes.std(ddof=1):.4f}  <- matches Pandas")
+# ---------------------------------------------------------------------------
+# Threshold with np.where and a boolean mask
+# ---------------------------------------------------------------------------
+section("9. Long movies (np.where and boolean mask)")
+
+# Threshold: a movie longer than 150 minutes (two and a half hours) is "Long"
+THRESHOLD = 150
+labels = np.where(minutes > THRESHOLD, "Long", "Normal")
+values, counts = np.unique(labels, return_counts=True)
+for value, count in zip(values, counts):
+    print(f"{value}: {count} movies")
+
+long_mask = minutes > THRESHOLD
+print(f"Movies over {THRESHOLD} minutes: {long_mask.sum()} "
+      f"({long_mask.mean() * 100:.1f}% of all movies)")
+print("Some of them:", movie_titles[long_mask][:5])
+
+# ---------------------------------------------------------------------------
+# Normalize with broadcasting (z-score)
+# ---------------------------------------------------------------------------
+section("10. Normalization (z-scores with broadcasting)")
+
+# mean() and std() are single numbers; NumPy "broadcasts" them across the
+# whole array, so every element gets the same subtraction and division.
+z_scores = (minutes - minutes.mean()) / minutes.std()
+
+print("First 5 durations:", minutes[:5])
+print("First 5 z-scores: ", np.round(z_scores[:5], 2))
+print(f"Mean of z-scores: {z_scores.mean():.4f} (should be about 0)")
+print(f"Std of z-scores:  {z_scores.std():.4f} (should be 1)")
+
+# Keep the z-score in the DataFrame so it can be used later
+movies = movies.assign(duration_z=z_scores)
+print("\nMovies more than 3 standard deviations above the mean:")
+print(movies.loc[movies["duration_z"] > 3, ["title", "duration_min", "duration_z"]]
+      .sort_values("duration_z", ascending=False).head().round(2))
