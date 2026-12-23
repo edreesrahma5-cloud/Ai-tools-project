@@ -184,3 +184,39 @@ print(f"argmax position:    {max_pos} -> '{movie_titles[max_pos]}'")
 print(f"\nPandas std (ddof=1): {movies['duration_min'].std():.4f}")
 print(f"NumPy  std (ddof=0): {minutes.std():.4f}")
 print(f"NumPy  std (ddof=1): {minutes.std(ddof=1):.4f}  <- matches Pandas")
+# ---------------------------------------------------------------------------
+# Threshold with np.where and a boolean mask
+# ---------------------------------------------------------------------------
+section("9. Long movies (np.where and boolean mask)")
+
+# Threshold: a movie longer than 150 minutes (two and a half hours) is "Long"
+THRESHOLD = 150
+labels = np.where(minutes > THRESHOLD, "Long", "Normal")
+values, counts = np.unique(labels, return_counts=True)
+for value, count in zip(values, counts):
+    print(f"{value}: {count} movies")
+
+long_mask = minutes > THRESHOLD
+print(f"Movies over {THRESHOLD} minutes: {long_mask.sum()} "
+      f"({long_mask.mean() * 100:.1f}% of all movies)")
+print("Some of them:", movie_titles[long_mask][:5])
+
+# ---------------------------------------------------------------------------
+# Normalize with broadcasting (z-score)
+# ---------------------------------------------------------------------------
+section("10. Normalization (z-scores with broadcasting)")
+
+# mean() and std() are single numbers; NumPy "broadcasts" them across the
+# whole array, so every element gets the same subtraction and division.
+z_scores = (minutes - minutes.mean()) / minutes.std()
+
+print("First 5 durations:", minutes[:5])
+print("First 5 z-scores: ", np.round(z_scores[:5], 2))
+print(f"Mean of z-scores: {z_scores.mean():.4f} (should be about 0)")
+print(f"Std of z-scores:  {z_scores.std():.4f} (should be 1)")
+
+# Keep the z-score in the DataFrame so it can be used later
+movies = movies.assign(duration_z=z_scores)
+print("\nMovies more than 3 standard deviations above the mean:")
+print(movies.loc[movies["duration_z"] > 3, ["title", "duration_min", "duration_z"]]
+      .sort_values("duration_z", ascending=False).head().round(2))
