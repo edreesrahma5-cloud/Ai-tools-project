@@ -71,7 +71,4 @@ released (median 0 years) while movies arrive about 2 years later (median), whic
 suggests many of the TV shows are Netflix's own productions.
 
 **Limitation:** the data is a snapshot that ends in September 2021, so 2021 is only a
-partial year and the drop after 2019 may partly be caused by that. Movies and TV shows also
-use different duration units (minutes and seasons), so their lengths cannot be compared
-directly, and 14 titles have an added date earlier than their release year, which points
-to some errors in the source data.
+partial year and the drop after 2019 may partly be caused by that.
