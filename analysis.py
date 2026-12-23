@@ -33,3 +33,48 @@ print("\nData types:")
 print(df.dtypes)
 print("\nMissing values per column:")
 print(df.isna().sum())
+# ---------------------------------------------------------------------------
+# 2. Clean the data
+# ---------------------------------------------------------------------------
+section("2. Clean missing values")
+
+# Data problem found while inspecting: 3 Louis C.K. specials have their
+# duration ("74 min") stored in the rating column and an empty duration.
+# We move the value to the right column before handling missing values.
+shifted = df["rating"].str.contains("min", na=False)
+print("Rows with the duration stored in 'rating':", shifted.sum())
+df.loc[shifted, "duration"] = df.loc[shifted, "rating"]
+df.loc[shifted, "rating"] = np.nan
+
+# director: about 30% missing. Dropping these rows would throw away a third
+# of the data, so we use fillna with "Unknown" (it is a text column and we
+# do no maths on it).
+df["director"] = df["director"].fillna("Unknown")
+
+# cast: about 9% missing. Same reason as director: keep the rows, fillna.
+df["cast"] = df["cast"].fillna("Unknown")
+
+# country: about 9% missing. Filling with the most common country (United
+# States) would make the US count look bigger than it is, so we fillna with
+# "Unknown" instead.
+df["country"] = df["country"].fillna("Unknown")
+
+# rating: only a few rows are missing. We cannot guess an age rating, but
+# the rows are still useful, so fillna with "Unknown".
+df["rating"] = df["rating"].fillna("Unknown")
+
+# date_added: only 10 rows are missing. We need a real date to work out the
+# year added, and we cannot invent one, so dropna on this column.
+df = df.dropna(subset=["date_added"])
+
+# duration: after the fix above nothing should be missing; dropna is a
+# safety net in case any row is still empty.
+df = df.dropna(subset=["duration"])
+
+# Convert date_added from text ("September 25, 2021") to a real date.
+# Some values have a leading space, so we strip it first.
+df["date_added"] = pd.to_datetime(df["date_added"].str.strip(), format="%B %d, %Y")
+
+print("\nMissing values after cleaning:")
+print(df.isna().sum())
+print("Shape after cleaning:", df.shape)
